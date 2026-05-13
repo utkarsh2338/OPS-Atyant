@@ -11,14 +11,14 @@ import { setCredentials } from '@/store/slices/authSlice'
 import { extractErrorMessage } from '@/lib/utils'
 
 const schema = z.object({
-  email:    z.string().email('Enter a valid email'),
+  email: z.string().email('Enter a valid email'),
   password: z.string().min(6, 'At least 6 characters'),
 })
 type Form = z.infer<typeof schema>
 
 export default function LoginPage() {
   const dispatch = useAppDispatch()
-  const isAuth   = useIsAuthenticated()
+  const isAuth = useIsAuthenticated()
   const [showPw, setShowPw] = useState(false)
   const [login, { isLoading }] = useLoginMutation()
 
@@ -52,7 +52,7 @@ export default function LoginPage() {
           <p className="text-white/40 text-sm">Internal operations dashboard. For team eyes only.</p>
         </div>
         <div className="space-y-3">
-          {[['Active Mentors','—'],['Active Students','—'],['Sessions This Week','—']].map(([l,v]) => (
+          {[['Active Mentors', '—'], ['Active Students', '—'], ['Sessions This Week', '—']].map(([l, v]) => (
             <div key={l} className="flex items-center justify-between py-2 border-b border-white/10">
               <span className="text-white/40 text-xs">{l}</span>
               <span className="text-white font-semibold text-sm">{v}</span>

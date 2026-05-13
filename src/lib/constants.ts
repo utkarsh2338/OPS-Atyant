@@ -1,5 +1,6 @@
 export const TOKEN_COOKIE = 'atyant_token'
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api'
+export const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL || 'https://opsapi.atyant.in/api'
 
 export const ROLES = {
   SUPER_ADMIN: 'SUPER_ADMIN',
@@ -69,6 +70,7 @@ export const NAV_ITEMS = [
   {
     section: 'Pipeline', items: [
       { href: '/mentors', label: 'Mentors', icon: 'Users', roles: [ROLES.SUPER_ADMIN, ROLES.MANAGER] },
+      { href: '/manager-pipeline', label: 'Manager Pipeline', icon: 'Users', roles: [ROLES.SUPER_ADMIN, ROLES.MANAGER] },
       { href: '/students', label: 'Students', icon: 'GraduationCap', roles: [ROLES.SUPER_ADMIN, ROLES.MANAGER] },
       { href: '/sessions', label: 'Sessions', icon: 'Video', roles: [ROLES.SUPER_ADMIN, ROLES.MANAGER] },
     ]
@@ -82,10 +84,11 @@ export const NAV_ITEMS = [
   },
   {
     section: 'Team', items: [
-      { href: '/team', label: 'Team', icon: 'Shield', roles: [ROLES.SUPER_ADMIN] },
+      { href: '/command-centre', label: 'Command Centre', icon: 'LayoutDashboard', roles: [ROLES.SUPER_ADMIN, ROLES.MANAGER, ROLES.INTERN] },
       { href: '/settings', label: 'Settings', icon: 'Settings', roles: [ROLES.SUPER_ADMIN, ROLES.MANAGER, ROLES.INTERN] },
     ]
   },
 ]
+
 
 

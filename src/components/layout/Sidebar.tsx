@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Users, GraduationCap, Video, CheckSquare, Shield, Settings, LogOut, Bell } from 'lucide-react'
+import { LayoutDashboard, Users, GraduationCap, Video, CheckSquare, Shield, Settings, LogOut, Bell, Target, PenTool } from 'lucide-react'
 import { cn, getInitials } from '@/lib/utils'
 import { useAppDispatch, useAppSelector, useCurrentUser } from '@/store/hooks'
 import { clearCredentials } from '@/store/slices/authSlice'
@@ -10,19 +10,19 @@ import { useGetNotificationsQuery } from '@/store/api/dashboardApi'
 import { NAV_ITEMS } from '@/lib/constants'
 
 const ICON_MAP: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
-  LayoutDashboard, Users, GraduationCap, Video, CheckSquare, Shield, Settings,
+  LayoutDashboard, Users, GraduationCap, Video, CheckSquare, Shield, Settings, Target, PenTool,
 }
 
 export function Sidebar() {
   const pathname = usePathname()
   const dispatch = useAppDispatch()
-  const user     = useCurrentUser()
+  const user = useCurrentUser()
   const [logoutApi] = useLogoutMutation()
   const { data: notifications } = useGetNotificationsQuery({ isRead: false, limit: 50 })
   const unreadCount = notifications?.filter((n) => !n.isRead).length ?? 0
 
   async function handleLogout() {
-    try { await logoutApi().unwrap() } catch {}
+    try { await logoutApi().unwrap() } catch { }
     dispatch(clearCredentials())
     window.location.href = '/login'
   }
@@ -54,10 +54,10 @@ export function Sidebar() {
       {/* Nav */}
       <nav className="flex-1 px-3 py-2 overflow-y-auto">
         {NAV_ITEMS.map((section) => {
-          const visibleItems = section.items.filter(item => 
+          const visibleItems = section.items.filter(item =>
             !item.roles || (user && item.roles.includes(user.role))
           )
-          
+
           if (visibleItems.length === 0) return null
 
           return (

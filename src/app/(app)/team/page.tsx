@@ -8,27 +8,27 @@ import {
 } from '@/store/api/usersApi'
 import { Button, Badge, Avatar, Modal, Spinner, Empty } from '@/components/ui'
 import { formatRelative, cn } from '@/lib/utils'
+import { SQUADS } from '@/lib/constants'
 import toast from 'react-hot-toast'
 
 const ROLE_COLORS: Record<string, { bg: string; color: string }> = {
-  super_admin: { bg: '#FEF2F2', color: '#B91C1C' },
-  admin:       { bg: '#EFF6FF', color: '#1D4ED8' },
-  sales:       { bg: '#F0FDF4', color: '#15803D' },
-  content:     { bg: '#FDF4FF', color: '#7C3AED' },
-  outreach:    { bg: '#FFF7ED', color: '#C2410C' },
-  viewer:      { bg: '#F9FAFB', color: '#4B5563' },
+  TECH: { bg: '#EFF6FF', color: '#1D4ED8' },
+  OUTREACH: { bg: '#FFF7ED', color: '#C2410C' },
+  CONTENT: { bg: '#FDF4FF', color: '#7C3AED' },
+  PRODUCT: { bg: '#F0FDF4', color: '#15803D' },
+  HR_DESIGN: { bg: '#FEF2F2', color: '#B91C1C' },
 }
 
 const INVITE_STATUS = {
-  pending:  { icon: Clock,        color: 'text-amber-500',  bg: '#FFFBEB', text: '#92400E', label: 'Pending'  },
-  accepted: { icon: CheckCircle,  color: 'text-green-500',  bg: '#F0FDF4', text: '#15803D', label: 'Accepted' },
-  expired:  { icon: XCircle,      color: 'text-gray-400',   bg: '#F9FAFB', text: '#4B5563', label: 'Expired'  },
+  pending: { icon: Clock, color: 'text-amber-500', bg: '#FFFBEB', text: '#92400E', label: 'Pending' },
+  accepted: { icon: CheckCircle, color: 'text-green-500', bg: '#F0FDF4', text: '#15803D', label: 'Accepted' },
+  expired: { icon: XCircle, color: 'text-gray-400', bg: '#F9FAFB', text: '#4B5563', label: 'Expired' },
 }
 
 function InviteModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [invite, { isLoading }] = useInviteUserMutation()
   const [email, setEmail] = useState('')
-  const [role, setRole]   = useState('sales')
+  const [role, setRole] = useState(SQUADS.TECH)
 
   async function submit() {
     if (!email.trim()) return
@@ -51,15 +51,11 @@ function InviteModal({ open, onClose }: { open: boolean; onClose: () => void }) 
             placeholder="teammate@atyant.in" autoFocus />
         </div>
         <div>
-          <label className="label block mb-1.5">Role</label>
+          <label className="label block mb-1.5">Squad</label>
           <select className="input" value={role} onChange={e => setRole(e.target.value)}>
-            {[
-              ['admin',    'Admin — full access except managing other admins'],
-              ['sales',    'Sales — pipeline cards assigned to them'],
-              ['content',  'Content — answer cards, success stories'],
-              ['outreach', 'Outreach — mentor recruitment, student outreach'],
-              ['viewer',   'Viewer — read only across all modules'],
-            ].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            {Object.entries(SQUADS).map(([k, v]) => (
+              <option key={v} value={v}>{k.replace('_', ' ')}</option>
+            ))}
           </select>
         </div>
         <div className="bg-blue-50 border border-blue-100 rounded-lg px-3 py-2.5">
@@ -85,10 +81,10 @@ export default function TeamPage() {
   const [inviteOpen, setInviteOpen] = useState(false)
   const [tab, setTab] = useState<Tab>('members')
 
-  const { data: users = [],   isLoading: loadingUsers,   refetch: refetchUsers }   = useGetUsersQuery()
-  const { data: invites = [],  isLoading: loadingInvites, refetch: refetchInvites } = useGetPendingInvitesQuery()
-  const [deactivate]  = useDeactivateUserMutation()
-  const [reactivate]  = useReactivateUserMutation()
+  const { data: users = [], isLoading: loadingUsers, refetch: refetchUsers } = useGetUsersQuery()
+  const { data: invites = [], isLoading: loadingInvites, refetch: refetchInvites } = useGetPendingInvitesQuery()
+  const [deactivate] = useDeactivateUserMutation()
+  const [reactivate] = useReactivateUserMutation()
   const [revokeInvite] = useRevokeInviteMutation()
 
   const pendingCount = invites.filter(i => i.status === 'pending').length
@@ -131,7 +127,7 @@ export default function TeamPage() {
       <div className="flex gap-0 border-b border-gray-200 mb-5">
         {([
           ['members', 'Members', users.length],
-          ['invites',  'Invites',  invites.length],
+          ['invites', 'Invites', invites.length],
         ] as [Tab, string, number][]).map(([key, label, count]) => (
           <button key={key} onClick={() => setTab(key)}
             className={cn(
@@ -154,197 +150,201 @@ export default function TeamPage() {
       {/* Members tab */}
       {tab === 'members' && (
         loadingUsers ? <div className="flex justify-center py-16"><Spinner /></div> :
-        users.length === 0 ? <Empty title="No team members" description="Invite your team to get started" /> : (
-          <>
-            {/* Desktop table */}
-            <div className="card overflow-hidden hidden sm:block">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-gray-100 bg-gray-50/50">
-                    {['Member', 'Role', 'Status', 'Joined', 'Actions'].map(h => (
-                      <th key={h} className="text-left px-4 py-3 text-[11px] font-semibold text-gray-500 uppercase tracking-wide">{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.map((u, i) => {
-                    const roleStyle = ROLE_COLORS[u.role] ?? ROLE_COLORS.viewer
-                    return (
-                      <tr key={u.id} className={cn('border-b border-gray-50 hover:bg-gray-50/70 transition-colors', i === users.length - 1 && 'border-0')}>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2.5">
-                            <Avatar name={u.name} size={32} bg={u.status === 'active' ? '#2563EB' : '#9CA3AF'} />
-                            <div>
-                              <p className="font-medium text-gray-900 text-sm">{u.name}</p>
-                              <p className="text-xs text-gray-400">{u.email}</p>
+          users.length === 0 ? <Empty title="No team members" description="Invite your team to get started" /> : (
+            <>
+              {/* Desktop table */}
+              <div className="card overflow-hidden hidden sm:block">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-gray-100 bg-gray-50/50">
+                      {['Member', 'Role', 'Status', 'Joined', 'Actions'].map(h => (
+                        <th key={h} className="text-left px-4 py-3 text-[11px] font-semibold text-gray-500 uppercase tracking-wide">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {users.map((u, i) => {
+                      const roleKey = String(u.role).toUpperCase()
+                      const roleStyle = ROLE_COLORS[roleKey] ?? ROLE_COLORS.TECH
+                      return (
+                        <tr key={u.id} className={cn('border-b border-gray-50 hover:bg-gray-50/70 transition-colors', i === users.length - 1 && 'border-0')}>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2.5">
+                              <Avatar name={u.name} size={32} bg={u.status === 'active' ? '#2563EB' : '#9CA3AF'} />
+                              <div>
+                                <p className="font-medium text-gray-900 text-sm">{u.name}</p>
+                                <p className="text-xs text-gray-400">{u.email}</p>
+                              </div>
                             </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <Badge bgColor={roleStyle.bg} textColor={roleStyle.color} className="capitalize">
-                            {u.role.replace('_', ' ')}
-                          </Badge>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-1.5">
-                            <div className={cn('w-1.5 h-1.5 rounded-full', u.status === 'active' ? 'bg-green-500' : 'bg-gray-300')} />
-                            <span className={cn('text-xs font-medium capitalize', u.status === 'active' ? 'text-green-700' : 'text-gray-400')}>
-                              {u.status}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-xs text-gray-400">
-                          {(u as any).joinedAt ? formatRelative((u as any).joinedAt) : '—'}
-                        </td>
-                        <td className="px-4 py-3">
-                          {u.role !== 'super_admin' && (
-                            u.status === 'active'
-                              ? <Button variant="ghost" size="xs" onClick={() => handleDeactivate(u.id, u.name)}>
+                          </td>
+                          <td className="px-4 py-3">
+                            <Badge bgColor={roleStyle.bg} textColor={roleStyle.color} className="capitalize">
+                              {roleKey.replace('_', ' ').toLowerCase()}
+                            </Badge>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-1.5">
+                              <div className={cn('w-1.5 h-1.5 rounded-full', u.status === 'active' ? 'bg-green-500' : 'bg-gray-300')} />
+                              <span className={cn('text-xs font-medium capitalize', u.status === 'active' ? 'text-green-700' : 'text-gray-400')}>
+                                {u.status}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-xs text-gray-400">
+                            {(u as any).joinedAt ? formatRelative((u as any).joinedAt) : '—'}
+                          </td>
+                          <td className="px-4 py-3">
+                            {u.role !== 'super_admin' && (
+                              u.status === 'active'
+                                ? <Button variant="ghost" size="xs" onClick={() => handleDeactivate(u.id, u.name)}>
                                   <UserX size={12} /> Deactivate
                                 </Button>
-                              : <Button variant="ghost" size="xs" onClick={() => reactivate(u.id)}>
+                                : <Button variant="ghost" size="xs" onClick={() => reactivate(u.id)}>
                                   <UserCheck size={12} /> Reactivate
                                 </Button>
-                          )}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
 
-            {/* Mobile cards */}
-            <div className="sm:hidden space-y-2">
-              {users.map(u => {
-                const roleStyle = ROLE_COLORS[u.role] ?? ROLE_COLORS.viewer
-                return (
-                  <div key={u.id} className="card p-4">
-                    <div className="flex items-center gap-3 mb-3">
-                      <Avatar name={u.name} size={36} bg={u.status === 'active' ? '#2563EB' : '#9CA3AF'} />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-gray-900 text-sm">{u.name}</p>
-                        <p className="text-xs text-gray-400 truncate">{u.email}</p>
+              {/* Mobile cards */}
+              <div className="sm:hidden space-y-2">
+                {users.map(u => {
+                  const roleKey = String(u.role).toUpperCase()
+                  const roleStyle = ROLE_COLORS[roleKey] ?? ROLE_COLORS.TECH
+                  return (
+                    <div key={u.id} className="card p-4">
+                      <div className="flex items-center gap-3 mb-3">
+                        <Avatar name={u.name} size={36} bg={u.status === 'active' ? '#2563EB' : '#9CA3AF'} />
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-gray-900 text-sm">{u.name}</p>
+                          <p className="text-xs text-gray-400 truncate">{u.email}</p>
+                        </div>
+                        <div className={cn('w-2 h-2 rounded-full flex-shrink-0', u.status === 'active' ? 'bg-green-500' : 'bg-gray-300')} />
                       </div>
-                      <div className={cn('w-2 h-2 rounded-full flex-shrink-0', u.status === 'active' ? 'bg-green-500' : 'bg-gray-300')} />
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <Badge bgColor={roleStyle.bg} textColor={roleStyle.color} className="capitalize text-[11px]">
-                        {u.role.replace('_', ' ')}
-                      </Badge>
-                      {u.role !== 'super_admin' && (
-                        u.status === 'active'
-                          ? <Button variant="ghost" size="xs" onClick={() => handleDeactivate(u.id, u.name)}>
+                      <div className="flex items-center justify-between">
+                        <Badge bgColor={roleStyle.bg} textColor={roleStyle.color} className="capitalize text-[11px]">
+                          {roleKey.replace('_', ' ').toLowerCase()}
+                        </Badge>
+                        {u.role !== 'super_admin' && (
+                          u.status === 'active'
+                            ? <Button variant="ghost" size="xs" onClick={() => handleDeactivate(u.id, u.name)}>
                               <UserX size={12} /> Deactivate
                             </Button>
-                          : <Button variant="ghost" size="xs" onClick={() => reactivate(u.id)}>
+                            : <Button variant="ghost" size="xs" onClick={() => reactivate(u.id)}>
                               <UserCheck size={12} /> Reactivate
                             </Button>
-                      )}
+                        )}
+                      </div>
                     </div>
-                  </div>
-                )
-              })}
-            </div>
-          </>
-        )
+                  )
+                })}
+              </div>
+            </>
+          )
       )}
 
       {/* Invites tab */}
       {tab === 'invites' && (
         loadingInvites ? <div className="flex justify-center py-16"><Spinner /></div> :
-        invites.length === 0 ? (
-          <Empty icon={<Mail size={32} />} title="No invites sent yet" description="Invite team members using the button above" />
-        ) : (
-          <>
-            {/* Desktop table */}
-            <div className="card overflow-hidden hidden sm:block">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-gray-100 bg-gray-50/50">
-                    {['Email', 'Role', 'Status', 'Sent', 'Expires', 'Actions'].map(h => (
-                      <th key={h} className="text-left px-4 py-3 text-[11px] font-semibold text-gray-500 uppercase tracking-wide">{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {invites.map((inv, i) => {
-                    const statusInfo = INVITE_STATUS[inv.status] ?? INVITE_STATUS.pending
-                    const StatusIcon = statusInfo.icon
-                    const roleStyle = ROLE_COLORS[inv.role] ?? ROLE_COLORS.viewer
-                    return (
-                      <tr key={inv.id} className={cn('border-b border-gray-50 hover:bg-gray-50/70', i === invites.length - 1 && 'border-0')}>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
-                              <Mail size={13} className="text-gray-400" />
+          invites.length === 0 ? (
+            <Empty icon={<Mail size={32} />} title="No invites sent yet" description="Invite team members using the button above" />
+          ) : (
+            <>
+              {/* Desktop table */}
+              <div className="card overflow-hidden hidden sm:block">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-gray-100 bg-gray-50/50">
+                      {['Email', 'Role', 'Status', 'Sent', 'Expires', 'Actions'].map(h => (
+                        <th key={h} className="text-left px-4 py-3 text-[11px] font-semibold text-gray-500 uppercase tracking-wide">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {invites.map((inv, i) => {
+                      const statusInfo = INVITE_STATUS[inv.status] ?? INVITE_STATUS.pending
+                      const StatusIcon = statusInfo.icon
+                      const roleKey = String(inv.role).toUpperCase()
+                      const roleStyle = ROLE_COLORS[roleKey] ?? ROLE_COLORS.TECH
+                      return (
+                        <tr key={inv.id} className={cn('border-b border-gray-50 hover:bg-gray-50/70', i === invites.length - 1 && 'border-0')}>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2">
+                              <div className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
+                                <Mail size={13} className="text-gray-400" />
+                              </div>
+                              <span className="text-sm text-gray-700">{inv.email}</span>
                             </div>
-                            <span className="text-sm text-gray-700">{inv.email}</span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <Badge bgColor={roleStyle.bg} textColor={roleStyle.color} className="capitalize">{inv.role}</Badge>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-1.5">
-                            <StatusIcon size={13} className={statusInfo.color} />
-                            <span className="text-xs font-medium" style={{ color: statusInfo.text }}>{statusInfo.label}</span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3 text-xs text-gray-400">{formatRelative(inv.createdAt)}</td>
-                        <td className="px-4 py-3 text-xs text-gray-400">
-                          {inv.status === 'accepted' ? (
-                            <span className="text-green-600">Accepted {inv.acceptedAt ? formatRelative(inv.acceptedAt) : ''}</span>
-                          ) : (
-                            formatRelative(inv.expiresAt)
-                          )}
-                        </td>
-                        <td className="px-4 py-3">
-                          {inv.status === 'pending' && (
-                            <Button variant="ghost" size="xs" onClick={() => handleRevoke(inv.id, inv.email)}>
-                              <Trash2 size={12} /> Revoke
-                            </Button>
-                          )}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <Badge bgColor={roleStyle.bg} textColor={roleStyle.color} className="capitalize">{roleKey.replace('_', ' ').toLowerCase()}</Badge>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-1.5">
+                              <StatusIcon size={13} className={statusInfo.color} />
+                              <span className="text-xs font-medium" style={{ color: statusInfo.text }}>{statusInfo.label}</span>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-xs text-gray-400">{formatRelative(inv.createdAt)}</td>
+                          <td className="px-4 py-3 text-xs text-gray-400">
+                            {inv.status === 'accepted' ? (
+                              <span className="text-green-600">Accepted {inv.acceptedAt ? formatRelative(inv.acceptedAt) : ''}</span>
+                            ) : (
+                              formatRelative(inv.expiresAt)
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            {inv.status === 'pending' && (
+                              <Button variant="ghost" size="xs" onClick={() => handleRevoke(inv.id, inv.email)}>
+                                <Trash2 size={12} /> Revoke
+                              </Button>
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
 
-            {/* Mobile cards */}
-            <div className="sm:hidden space-y-2">
-              {invites.map(inv => {
-                const statusInfo = INVITE_STATUS[inv.status] ?? INVITE_STATUS.pending
-                const StatusIcon = statusInfo.icon
-                const roleStyle = ROLE_COLORS[inv.role] ?? ROLE_COLORS.viewer
-                return (
-                  <div key={inv.id} className="card p-4">
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                      <div>
-                        <p className="text-sm font-medium text-gray-900">{inv.email}</p>
-                        <p className="text-xs text-gray-400 mt-0.5">Sent {formatRelative(inv.createdAt)}</p>
+              {/* Mobile cards */}
+              <div className="sm:hidden space-y-2">
+                {invites.map(inv => {
+                  const statusInfo = INVITE_STATUS[inv.status] ?? INVITE_STATUS.pending
+                  const StatusIcon = statusInfo.icon
+                  const roleKey = String(inv.role).toUpperCase()
+                  const roleStyle = ROLE_COLORS[roleKey] ?? ROLE_COLORS.TECH
+                  return (
+                    <div key={inv.id} className="card p-4">
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div>
+                          <p className="text-sm font-medium text-gray-900">{inv.email}</p>
+                          <p className="text-xs text-gray-400 mt-0.5">Sent {formatRelative(inv.createdAt)}</p>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <StatusIcon size={13} className={statusInfo.color} />
+                          <span className="text-xs font-medium" style={{ color: statusInfo.text }}>{statusInfo.label}</span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <StatusIcon size={13} className={statusInfo.color} />
-                        <span className="text-xs font-medium" style={{ color: statusInfo.text }}>{statusInfo.label}</span>
+                      <div className="flex items-center justify-between">
+                        <Badge bgColor={roleStyle.bg} textColor={roleStyle.color} className="capitalize text-[11px]">{roleKey.replace('_', ' ').toLowerCase()}</Badge>
+                        {inv.status === 'pending' && (
+                          <Button variant="ghost" size="xs" onClick={() => handleRevoke(inv.id, inv.email)}>
+                            <Trash2 size={12} /> Revoke
+                          </Button>
+                        )}
                       </div>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <Badge bgColor={roleStyle.bg} textColor={roleStyle.color} className="capitalize text-[11px]">{inv.role}</Badge>
-                      {inv.status === 'pending' && (
-                        <Button variant="ghost" size="xs" onClick={() => handleRevoke(inv.id, inv.email)}>
-                          <Trash2 size={12} /> Revoke
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </>
-        )
+                  )
+                })}
+              </div>
+            </>
+          )
       )}
 
       <InviteModal open={inviteOpen} onClose={() => setInviteOpen(false)} />
